@@ -1,26 +1,36 @@
 #!/bin/sh
-# Managed by golden/ubuntu/playbook.yml. When the work VPN connects, bind its DNS
-# servers and search domain via resolvectl so split DNS resolves work names through
-# the VPN tunnel instead of the default resolver.
+# Managed by golden/ubuntu/playbook.yml. Bind DNS servers and search domain via
+# resolvectl when the work VPN connects (vpn-up), and re-apply them on network
+# state changes (connectivity-change) in case systemd-resolved lost the per-link
+# binding after a wifi reconnect or similar disruption.
 #
 # Reads /etc/golden/split-dns.conf (not in the repo; created during setup):
 #   CONNECTION=work
 #   DNS_SERVERS="10.0.0.1 10.0.0.2"
 #   DOMAIN=internal.example.net
-#
-# NetworkManager calls dispatchers with $1=interface $2=action and sets
-# CONNECTION_ID to the connection name. VPN connections also set VPN_IP_IFACE.
 CONF=/etc/golden/split-dns.conf
 [ -f "$CONF" ] || exit 0
 # shellcheck disable=SC1090
 . "$CONF"
 [ -n "$CONNECTION" ] && [ -n "$DNS_SERVERS" ] && [ -n "$DOMAIN" ] || exit 0
-[ "$2" = vpn-up ] || exit 0
-[ "$CONNECTION_ID" = "$CONNECTION" ] || exit 0
-# VPN_IP_IFACE is the tunnel device (tun0, etc.); fall back to the interface name.
-dev="${VPN_IP_IFACE:-$1}"
-[ -n "$dev" ] || exit 0
-# Bind DNS servers to the tunnel device (split DNS: only DOMAIN goes here).
-resolvectl dns "$dev" $DNS_SERVERS 2>/dev/null || exit 0
-resolvectl domain "$dev" "~${DOMAIN}" 2>/dev/null || true
+
+ACTION="$2"
+
+apply_dns() {
+    resolvectl dns "$1" $DNS_SERVERS 2>/dev/null || return 1
+    resolvectl domain "$1" "~${DOMAIN}" 2>/dev/null || true
+    logger -t split-dns "$CONNECTION $ACTION on $1 — bound DNS $DNS_SERVERS, domain ~$DOMAIN"
+}
+
+case "$ACTION" in
+    vpn-up)
+        [ "$CONNECTION_ID" = "$CONNECTION" ] || exit 0
+        apply_dns "${VPN_IP_IFACE:-$1}"
+        ;;
+    connectivity-change)
+        dev=$(nmcli -g GENERAL.IP-IFACE connection show "$CONNECTION" 2>/dev/null | sed '/^$/d' | tail -n 1)
+        [ -n "$dev" ] || exit 0
+        apply_dns "$dev"
+        ;;
+esac
 exit 0
