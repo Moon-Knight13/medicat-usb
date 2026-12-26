@@ -1,0 +1,15 @@
+[Unit]
+Description=Golden first-boot: verify SSH and deploy user
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/var/lib/golden/done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/golden-firstboot.sh
+Restart=on-failure
+RestartSec=30
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target

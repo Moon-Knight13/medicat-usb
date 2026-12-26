@@ -1,0 +1,64 @@
+# golden/debian-server
+
+Unattended Debian 13 (Trixie) server install. Ends up with SSH, a `deploy` user and
+nothing else — ready for Ansible from the controller.
+
+## At the stick
+
+1. Boot the stick, choose the Debian 13 netinst ISO, choose the golden template when
+   Ventoy asks.
+2. **Hostname**: type the server's hostname when prompted. This is the only interactive
+   step.
+3. Walk away. The install partitions the disk, installs a minimal server, creates the
+   `deploy` user and reboots.
+
+After reboot the server has:
+
+- Debian 13 minimal (no desktop, no GUI)
+- `openssh-server` running
+- `deploy` user with passwordless sudo and your SSH key
+- `python3` and `sudo` (Ansible prereqs)
+
+## Operator steps after reboot
+
+1. **DHCP reservation**: add the server's MAC in UniFi (the homelab agent can help via
+   UniFi MCP).
+2. **Inventory**: add the server to `assets.yml` with its hostname, IP and role.
+3. **Ansible**: `ansible-playbook site.yml --limit <hostname>` from the controller.
+
+## SSH key (AD-6: late injection)
+
+The deploy user's SSH authorized key is **not** in `preseed.cfg` or in git. It travels
+on the stick in `golden/debian-server/local/authorized_keys` (git-ignored).
+
+Before building the stick:
+
+```bash
+cp golden/debian-server/local/authorized_keys.example golden/debian-server/local/authorized_keys
+# paste your public key(s), then:
+./make-stick.sh golden /media/$USER/Medicat
+```
+
+If the file is missing at install time, the deploy user is created without a key. Add one
+afterwards with `ssh-copy-id deploy@<hostname>` from a machine that can reach it.
+
+## Design decisions
+
+| Decision | Reason |
+|---|---|
+| No LUKS | Servers need unattended reboot (WoL, HA power management) |
+| No ansible-pull | AD-3: push-only from external controller |
+| Hostname prompted | Only interactive step; everything else unattended |
+| Same preseed for all servers | Role differentiation via Ansible inventory |
+| No desktop or GUI | Minimal attack surface; managed via SSH |
+
+## Updating a stick
+
+```bash
+./make-stick.sh golden /media/$USER/Medicat    # seconds, no wipe
+```
+
+## Testing without hardware
+
+The preseed can be tested in a VM with the Debian netinst ISO and a preseed file
+injected via kernel command line (`preseed/file=/path/to/preseed.cfg`).

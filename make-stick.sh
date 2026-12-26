@@ -197,9 +197,11 @@ install_golden() {
     [[ -d "$KIT/golden" ]] || { echo "  (no golden/ folder)"; return; }
     local as_root=sudo t; [[ -w "$mnt" ]] && as_root=""      # a stick mounted by the desktop is writable as you
     $as_root rm -rf "$mnt/golden" && $as_root cp -r "$KIT/golden" "$mnt/golden"
-    for t in "$KIT"/golden/*/autoinstall.yaml; do            # pack the folder into each recipe
+    for t in "$KIT"/golden/*/autoinstall.yaml "$KIT"/golden/*/preseed.cfg; do
+        [[ -f "$t" ]] || continue
+        local recipe; recipe=$(basename "$t")     # autoinstall.yaml or preseed.cfg
         t=$(basename "$(dirname "$t")")
-        "$KIT/tools/golden-pack.sh" "$t" | $as_root tee "$mnt/golden/$t/autoinstall.yaml" >/dev/null
+        "$KIT/tools/golden-pack.sh" "$t" | $as_root tee "$mnt/golden/$t/$recipe" >/dev/null
     done
     $as_root python3 - "$mnt" "$KIT" <<'PY'
 import json, os, sys, glob
@@ -209,14 +211,17 @@ cfg = json.load(open(cfg_path)) if os.path.exists(cfg_path) else {}
 before = json.dumps(cfg, sort_keys=True)
 auto = [e for e in cfg.get("auto_install", []) if not str(e.get("parent", e.get("image", ""))).startswith("/Live_Operating_Systems/")]
 alias = [e for e in cfg.get("menu_alias", []) if "golden" not in str(e.get("alias", "")).lower()]
-for tmpl in sorted(glob.glob(os.path.join(kit, "golden", "*", "autoinstall.yaml"))):
-    name = os.path.basename(os.path.dirname(tmpl))            # e.g. ubuntu
+templates = sorted(glob.glob(os.path.join(kit, "golden", "*", "autoinstall.yaml"))
+                 + glob.glob(os.path.join(kit, "golden", "*", "preseed.cfg")))
+for tmpl in templates:
+    name = os.path.basename(os.path.dirname(tmpl))            # e.g. ubuntu, debian-server
+    recipe = os.path.basename(tmpl)                            # autoinstall.yaml or preseed.cfg
     folder = os.path.join(mnt, "Live_Operating_Systems", name.capitalize())
     isos = sorted(glob.glob(os.path.join(folder, "*.iso")))
     if not isos:
         print(f"  golden/{name}: no ISO under Live_Operating_Systems/{name.capitalize()}, skipped"); continue
     auto.append({"parent": f"/Live_Operating_Systems/{name.capitalize()}",
-                 "template": [f"/golden/{name}/autoinstall.yaml"], "timeout": 15})
+                 "template": [f"/golden/{name}/{recipe}"], "timeout": 15})
     for iso in isos:
         rel = "/Live_Operating_Systems/" + name.capitalize() + "/" + os.path.basename(iso)
         alias.append({"image": rel, "alias": f"{name.capitalize()} {os.path.basename(iso).split('-')[1]} (golden install available)"})
