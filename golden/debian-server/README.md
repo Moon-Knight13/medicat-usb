@@ -31,16 +31,39 @@ After reboot the server has:
 The deploy user's SSH authorized key is **not** in `preseed.cfg` or in git. It travels
 on the stick in `golden/debian-server/local/authorized_keys` (git-ignored).
 
-Before building the stick:
+### Fresh deployment (no key exists yet)
+
+Generate a dedicated homelab deploy key on the controller (your laptop). One key for
+all homelab boxes, revocable independently from your personal SSH key.
+
+```bash
+ssh-keygen -t ed25519 -C "homelab-deploy" -f ~/.ssh/homelab_deploy
+```
+
+Then copy it onto the stick:
+
+```bash
+cp ~/.ssh/homelab_deploy.pub golden/debian-server/local/authorized_keys
+./make-stick.sh golden /media/$USER/Medicat
+```
+
+Add the key path to your Ansible inventory so pushes use it:
+
+```yaml
+# inventory hosts.yml — all.vars
+ansible_ssh_private_key_file: ~/.ssh/homelab_deploy
+```
+
+### Existing deployment (key already generated)
 
 ```bash
 cp golden/debian-server/local/authorized_keys.example golden/debian-server/local/authorized_keys
-# paste your public key(s), then:
+# paste your homelab deploy public key, then:
 ./make-stick.sh golden /media/$USER/Medicat
 ```
 
 If the file is missing at install time, the deploy user is created without a key. Add one
-afterwards with `ssh-copy-id deploy@<hostname>` from a machine that can reach it.
+afterwards with `ssh-copy-id -i ~/.ssh/homelab_deploy deploy@<hostname>` from the controller.
 
 ## Design decisions
 
