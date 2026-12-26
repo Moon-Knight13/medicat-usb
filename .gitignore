@@ -72,3 +72,4 @@ golden/ubuntu/vars/local.yml
 
 # personal files carried on the stick, never in git (ssh config, ...)
 golden/ubuntu/local/
+golden/debian-server/local/authorized_keys

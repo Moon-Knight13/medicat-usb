@@ -237,6 +237,34 @@ tools/vm-test.sh stick /dev/sdX      # boots the real stick read-only to check t
 OFFLINE=1 tools/vm-test.sh stick /dev/sdX --install   # the real thing: install from the stick, no network
 ```
 
+## golden/debian-server
+
+A minimal Debian 13 (Trixie) server that ends up with SSH and a `deploy` user — ready for
+Ansible from the controller. No desktop, no ansible-pull, no LUKS. Same preseed for every
+server; role differentiation via Ansible inventory.
+
+| Step | Where | What |
+|---|---|---|
+| Installer | `preseed.cfg` | Only **hostname** is interactive. Locale, keyboard, timezone, partitioning and packages are preset. |
+| Hand-off | `preseed.cfg` late command | Unpacks this folder to `/opt/golden`, creates the `deploy` user with passwordless sudo, injects the SSH key from `local/authorized_keys` and arms `golden-firstboot.service`. |
+| First boot | `firstboot/` | Verifies SSH is running and the deploy user is reachable, then disables itself. Log: `/var/log/golden-firstboot.log`. |
+
+### At the server
+
+1. Boot the stick, choose Debian 13, choose the golden template when Ventoy asks.
+2. **Hostname**: type the server's name when prompted.
+3. Walk away — installs unattended after the hostname.
+4. After reboot: Debian 13 + SSH + `deploy` user with your key.
+5. **Operator steps**: add a DHCP reservation in UniFi, update `assets.yml`, run
+   `ansible-playbook site.yml --limit <hostname>`.
+
+### SSH key
+
+The deploy user's authorized key is not in git. Place your public key in
+`golden/debian-server/local/authorized_keys` (copy from
+`local/authorized_keys.example`) before building the stick. Details:
+[debian-server/README.md](debian-server/README.md).
+
 ## golden/raspberrypi
 
 Not an installer recipe: `pi-flash` writes a Raspberry Pi's SD card from a golden laptop,

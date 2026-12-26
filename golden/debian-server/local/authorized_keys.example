@@ -1,0 +1,10 @@
+# Place your SSH public key(s) here, one per line. Copy this file to
+# authorized_keys (git-ignored) before building the stick:
+#
+#   cp golden/debian-server/local/authorized_keys.example golden/debian-server/local/authorized_keys
+#   # paste your key(s), then:
+#   ./make-stick.sh golden /media/$USER/Medicat
+#
+# The key travels inside the preseed payload and is installed to
+# ~deploy/.ssh/authorized_keys on the server during install.
+# ssh-ed25519 AAAA... you@controller
