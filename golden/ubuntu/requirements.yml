@@ -1,0 +1,12 @@
+---
+# Ansible collections needed by homelab_infra playbooks.
+# Installed at first boot by golden-firstboot.sh before the playbook runs.
+# Shipped in the golden payload so no extra GitHub fetch is needed.
+collections:
+  - name: community.sops
+    version: ">=1.9.0"
+  - name: community.general
+    version: ">=9.0.0"
+  - name: ansible.posix
+    version: ">=1.6.0"
+  - name: community.crypto

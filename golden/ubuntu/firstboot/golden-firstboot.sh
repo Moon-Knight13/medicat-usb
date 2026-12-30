@@ -25,6 +25,16 @@ if (( ${#need[@]} )); then
         exit 1
     fi
 fi
+# Install Ansible Galaxy collections needed by homelab_infra (and the playbook's
+# community.general modules). The requirements file is on the stick; no extra fetch.
+REQUIREMENTS=/opt/golden/ubuntu/requirements.yml
+if [[ -f "$REQUIREMENTS" ]] && command -v ansible-galaxy >/dev/null 2>&1; then
+    echo "=== installing Ansible collections from $REQUIREMENTS"
+    if ! ansible-galaxy collection install -r "$REQUIREMENTS"; then
+        echo "=== WARNING: collection install failed; playbook may fail on community.sops/crypto"
+    fi
+fi
+
 LOCAL=/opt/golden/ubuntu/vars/local.yml; EXTRA=(); [[ -f "$LOCAL" ]] && EXTRA=(-e "@$LOCAL")
 if ansible-pull -U "$REPO" -C "$BRANCH" -d /opt/golden/repo -i localhost, "${EXTRA[@]}" "$PLAYBOOK"; then
     echo "=== playbook applied from $REPO"
