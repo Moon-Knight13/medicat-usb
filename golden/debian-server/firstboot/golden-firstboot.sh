@@ -1,10 +1,12 @@
 #!/bin/bash
-# Minimal first-boot for golden Debian servers.
-# Ensures SSH is running and the deploy user is reachable.
+# First-boot for golden Debian servers.
+# 1. Ensures SSH is running and the deploy user is reachable.
+# 2. Installs Ansible Galaxy collections so this host can serve as a controller.
 # NO ansible-pull — AD-3: push-only from external controller.
 # Log: /var/log/golden-firstboot.log
 set -uo pipefail
 LOG=/var/log/golden-firstboot.log
+REQUIREMENTS=/opt/golden/debian-server/requirements.yml
 
 {
 echo "=== golden-firstboot $(date -Is) ==="
@@ -35,6 +37,18 @@ fi
 # Verify passwordless sudo
 if ! sudo -n -u deploy sudo -n true 2>/dev/null; then
     echo "=== verified: deploy has passwordless sudo"
+fi
+
+# Install Ansible Galaxy collections for homelab controller use.
+# The requirements file is shipped in the golden payload (no GitHub dependency).
+if [[ -f "$REQUIREMENTS" ]] && command -v ansible-galaxy >/dev/null 2>&1; then
+    echo "=== installing Ansible collections from $REQUIREMENTS"
+    if ansible-galaxy collection install -r "$REQUIREMENTS"; then
+        echo "=== Ansible collections installed"
+    else
+        echo "=== WARNING: Ansible collection install failed (network down?); install manually:"
+        echo "===   ansible-galaxy collection install -r $REQUIREMENTS"
+    fi
 fi
 
 mkdir -p /var/lib/golden && date -Is > /var/lib/golden/done

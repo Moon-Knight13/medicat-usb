@@ -1,5 +1,5 @@
 [Unit]
-Description=Golden first-boot: verify SSH and deploy user
+Description=Golden first-boot: verify SSH, deploy user and install Ansible collections
 After=network-online.target
 Wants=network-online.target
 ConditionPathExists=!/var/lib/golden/done

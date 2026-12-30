@@ -18,6 +18,8 @@ After reboot the server has:
 - `openssh-server` running
 - `deploy` user with passwordless sudo and your SSH key
 - `python3` and `sudo` (Ansible prereqs)
+- `ansible` with homelab_infra collections pre-installed (so the host can also
+  serve as a controller)
 
 ## Operator steps after reboot
 
@@ -25,6 +27,17 @@ After reboot the server has:
    UniFi MCP).
 2. **Inventory**: add the server to `assets.yml` with its hostname, IP and role.
 3. **Ansible**: `ansible-playbook site.yml --limit <hostname>` from the controller.
+
+## Ansible collections
+
+The golden image installs Ansible and the collections needed by homelab_infra at
+first boot (from `requirements.yml` shipped in the golden payload). To update or
+add collections, edit `golden/debian-server/requirements.yml` and re-flash the
+stick. On an already-deployed server:
+
+```bash
+ansible-galaxy collection install -r /opt/golden/debian-server/requirements.yml
+```
 
 ## SSH key (AD-6: late injection)
 
@@ -70,7 +83,7 @@ afterwards with `ssh-copy-id -i ~/.ssh/homelab_deploy deploy@<hostname>` from th
 | Decision | Reason |
 |---|---|
 | No LUKS | Servers need unattended reboot (WoL, HA power management) |
-| No ansible-pull | AD-3: push-only from external controller |
+| Ansible installed, no ansible-pull | Host can be a controller; AD-3 push-only still applies |
 | Hostname prompted | Only interactive step; everything else unattended |
 | Same preseed for all servers | Role differentiation via Ansible inventory |
 | No desktop or GUI | Minimal attack surface; managed via SSH |
