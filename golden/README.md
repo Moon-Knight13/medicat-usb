@@ -74,6 +74,13 @@ Laptops installed earlier keep their enrolled VirtualBox key in the firmware unu
   `vpn_chain_countries` (Estonia, UK) and "VPN: chain off": press Super and type "VPN". Short
   commands per country too: `vpn-chain-ee`, `vpn-chain-gb`. If large transfers stall over the
   double tunnel, lower the work VPN's MTU (e.g. 1300).
+- **Preserved routes**: if a VPN claims a broad block (e.g. `10.0.0.0/8`) that
+  overlaps a local subnet you need (e.g. a homelab MGMT VLAN), list the narrow
+  route in `preserved_routes` in `vars/local.yml`. The `89-preserved-routes`
+  NetworkManager dispatcher re-applies it on every connection and VPN activation,
+  so the `/24` wins via longest-prefix-match. Routes are only added when the
+  gateway is reachable (i.e. you are on that network); on other networks they are
+  silently skipped. See `files/preserved-routes.conf.example`.
 - **Sign-ins stay manual** by design: GitHub CLI, Firefox, Discord, Spotify, Steam, Proton
   VPN, Obsidian Sync, Claude Code. Their tokens are the one thing a stick must not carry.
 - **Firefox defaults**: DuckDuckGo as the search engine and dark web pages

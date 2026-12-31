@@ -3,6 +3,9 @@
 git_name: "{{ golden_user }}"
 git_email: ""
 
+# Preserved routes: see vars/local.yml.example.
+preserved_routes: []
+
 # Raspberry Pi (pi-flash, pi): see vars/local.yml.example.
 pi_default_host: ""
 pi_wifi_ssid: ""

@@ -803,6 +803,26 @@
         owner: root
         group: root
 
+    - name: Preserved-routes dispatcher (narrow routes survive VPN broad routes)
+      ansible.builtin.copy:
+        src: preserved-routes-dispatcher
+        dest: /etc/NetworkManager/dispatcher.d/89-preserved-routes
+        mode: "0755"
+        owner: root
+        group: root
+
+    - name: Preserved-routes config (from preserved_routes in vars/local.yml)
+      ansible.builtin.copy:
+        dest: /etc/golden/preserved-routes.conf
+        mode: "0644"
+        content: |
+          # Managed by golden/ubuntu/playbook.yml (preserved_routes in vars/local.yml).
+          # Re-applied on every connection/VPN up so narrow routes beat VPN broad routes.
+          {% for r in preserved_routes %}
+          {{ r.dest }} {{ r.gateway }} {{ r.metric | default(50) }}
+          {% endfor %}
+      when: preserved_routes | default([]) | length > 0
+
     # One short command per country too: vpn-chain-ee, vpn-chain-gb ... (a ">" cannot be part of
     # a command name; the shell would read it as "write output to a file").
     - name: VPN chain commands per country
