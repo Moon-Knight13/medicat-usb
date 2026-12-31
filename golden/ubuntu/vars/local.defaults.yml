@@ -12,3 +12,9 @@ pi_wifi_ssid: ""
 pi_wifi_country: GB
 pi_cable_iface: ""
 pi_authorized_keys: []
+
+# NAS automount: set in vars/local.yml. Empty = no NAS configured.
+nas_server: ""
+nas_smb_user: ""
+nas_credentials_file: "/root/.smbcredentials"
+nas_shares: []

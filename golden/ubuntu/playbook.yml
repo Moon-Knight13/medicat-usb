@@ -873,6 +873,51 @@
           Categories=Network;
           Keywords=vpn;proton;{{ vpn_chain_inner_name | lower }};chain;off;disconnect;
 
+    # --------------------------------------------------------- nas automount --
+    - name: NAS automount (SMB/CIFS)
+      when: nas_server | length > 0 and nas_shares | length > 0
+      block:
+        - name: NAS mount-point directories
+          ansible.builtin.file:
+            path: "/mnt/nas/{{ item.name }}"
+            state: directory
+            owner: "{{ golden_user }}"
+            group: "{{ golden_user }}"
+            mode: "0770"
+          loop: "{{ nas_shares }}"
+          loop_control:
+            label: "{{ item.name }}"
+
+        - name: NAS credentials file (password filled manually after deploy)
+          ansible.builtin.template:
+            src: templates/smbcredentials.j2
+            dest: "{{ nas_credentials_file }}"
+            owner: root
+            group: root
+            mode: "0600"
+            force: false
+
+        - name: NAS fstab entries (systemd automount)
+          ansible.builtin.lineinfile:
+            path: /etc/fstab
+            regexp: "^//{{ nas_server }}/{{ item.remote }}\\s"
+            line: "//{{ nas_server }}/{{ item.remote }} /mnt/nas/{{ item.name }} cifs noauto,x-systemd.automount,credentials={{ nas_credentials_file }},uid={{ golden_user }},gid={{ golden_user }},file_mode=0660,dir_mode=0770 0 0"
+          loop: "{{ nas_shares }}"
+          loop_control:
+            label: "{{ item.name }}"
+          notify: Reload systemd
+
+        - name: Note that the NAS credentials file needs a password
+          ansible.builtin.set_fact:
+            golden_todo: "{{ golden_todo + [item] }}"
+          loop:
+            - |-
+              NAS automount configured (/mnt/nas/*). Fill the password in the credentials file:
+                sudo nano {{ nas_credentials_file }}
+              Then test:  ls /mnt/nas/{{ (nas_shares | first).name }}
+          loop_control:
+            label: nas credentials
+
     # --------------------------------------------------------------- firefox --
     # Defaults for the laptop's own Firefox (deck has its own, stricter set). "default" status:
     # these are starting values; you can still change them in Firefox, and Firefox Sync's

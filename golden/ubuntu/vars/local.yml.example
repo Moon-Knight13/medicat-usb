@@ -25,3 +25,14 @@ pi_wifi_ssid: ""           # Wi-Fi for new Pis; this laptop must have it saved. 
 pi_wifi_country: GB        # Wi-Fi regulatory country
 pi_cable_iface: ""         # Ethernet port for `pi local|share` when the laptop has several
 pi_authorized_keys: []     # extra public keys, e.g. your other machines: ["ssh-ed25519 AAAA... you@pc"]
+
+# NAS automount (SMB/CIFS). Shares appear under /mnt/nas/<name> and mount on
+# first access (systemd automount). The credentials file is created with a
+# placeholder; fill the password manually after deploy.
+nas_server: "10.5.0.11"
+nas_smb_user: "chris"
+nas_credentials_file: "/root/.smbcredentials"
+nas_shares:
+  - { name: shared, remote: shared }
+  - { name: backups, remote: backups }
+  - { name: media, remote: media }
