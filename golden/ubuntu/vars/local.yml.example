@@ -13,6 +13,12 @@ vpns:
     authgroup: GROUP
     username: your-user
 
+# Preserved routes: narrow routes re-applied by the NM dispatcher on every
+# connection/VPN activation, so they win over a VPN's broad route (/8) via
+# longest-prefix-match. Example: a homelab MGMT VLAN routed via the local gateway.
+preserved_routes: []
+#  - { dest: "<subnet>/<prefix>", gateway: "<gateway>", metric: 50 }
+
 # Raspberry Pi (pi-flash, pi). All optional.
 pi_default_host: ""        # hostname `pi` uses when you give none, e.g. kitchen-pi
 pi_wifi_ssid: ""           # Wi-Fi for new Pis; this laptop must have it saved. Empty: the current Wi-Fi

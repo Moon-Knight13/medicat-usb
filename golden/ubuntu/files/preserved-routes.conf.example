@@ -1,0 +1,12 @@
+# Preserved routes — re-applied by the 89-preserved-routes NetworkManager
+# dispatcher whenever a connection or VPN activates. A narrow prefix (/24)
+# beats a VPN's broad route (/8) via longest-prefix-match.
+#
+# Copy to /etc/golden/preserved-routes.conf (or let the playbook generate it
+# from preserved_routes in vars/local.yml). One route per line:
+#
+#   destination  gateway  [metric]
+#
+# Lines starting with # and blank lines are ignored. The route is applied
+# only when the kernel can reach the gateway (i.e. you are on that network);
+# on other networks it is silently skipped.

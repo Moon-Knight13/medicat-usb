@@ -1,0 +1,26 @@
+#!/bin/sh
+# Managed by golden/ubuntu/playbook.yml. Re-apply preserved routes on every
+# connection and VPN activation so a narrow route (/24) wins over a VPN's
+# broad route (/8 or /11) via longest-prefix-match.
+#
+# Reads /etc/golden/preserved-routes.conf (not in the repo; created from
+# preserved_routes in vars/local.yml, or by hand from the example).
+# Format: one route per line — destination gateway [metric]. Comments (#) ok.
+CONF=/etc/golden/preserved-routes.conf
+[ -f "$CONF" ] || exit 0
+
+ACTION="$2"
+case "$ACTION" in
+    up|vpn-up) ;;
+    *) exit 0 ;;
+esac
+
+while IFS= read -r line; do
+    line="${line%%#*}"
+    case "$line" in *[!\ ]*) ;; *) continue ;; esac
+    # shellcheck disable=SC2086
+    set -- $line
+    [ -n "$1" ] && [ -n "$2" ] || continue
+    ip route replace "$1" via "$2" metric "${3:-50}" 2>/dev/null || true
+done < "$CONF"
+exit 0
